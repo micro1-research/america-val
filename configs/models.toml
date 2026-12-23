@@ -1,0 +1,39 @@
+# The leaderboard models and the settings used for the published runs (December 5 and 6, 2026).
+#
+# `america-val run --model <alias>` resolves an alias here; any `provider/model` id with a supported provider
+# (anthropic, openai, xai, google) also works and takes the defaults. `agent_kwargs` are passed to the answering
+# agent with `--ak key=value` (see src/america_val/providers.py, RunConfig, for every setting).
+
+[defaults]
+effort = "high"            # reasoning effort sent to every provider
+restrict = false           # open web search, the leaderboard condition (the prompt asks for official .gov sources)
+search = true              # web tools on
+
+[providers.anthropic]
+env_keys = ["ANTHROPIC_API_KEY"]
+
+[providers.openai]
+env_keys = ["OPENAI_API_KEY"]
+
+[providers.xai]
+env_keys = ["XAI_API_KEY"]
+
+[providers.google]
+env_keys = ["GEMINI_API_KEY", "GOOGLE_API_KEY"]   # either one; or GOOGLE_GENAI_USE_VERTEXAI=true with Vertex credentials
+notes = "Gemini's search tool takes no domain allowlist, so Gemini always runs with open search."
+
+[models.gemini-4-neon]
+id = "google/gemini-4-neon"
+display = "Gemini 4 Neon"
+
+[models.grok-4-7]
+id = "xai/grok-4.7"
+display = "Grok 4.7"
+
+[models.claude-fable-5-2]
+id = "anthropic/claude-fable-5-2"
+display = "Claude Fable 5.2"
+
+[models.gpt-6-2-astra]
+id = "openai/gpt-6.2-astra"
+display = "GPT-6.2 Astra"

@@ -1,0 +1,23 @@
+# The benchmark protocol. Changing these values changes what the numbers mean; the published leaderboard used them.
+
+[rollouts]
+attempts_per_task = 3          # independent answers per model and question
+n_concurrent = 4               # Harbor trials in flight
+agent_timeout_sec = 1800       # set in each task.toml
+max_retries = 2                # Harbor re-runs a trial that raised an error (provider, network or judge failure), at most twice
+
+[grading]
+panel = "openai/gpt-5.4,anthropic/claude-opus-5-5,xai/grok-4.6"
+reasoning_effort = "high"
+rule = "per-criterion majority; PARTIAL when all three judges differ; a miss is a contradiction only if a majority say so"
+
+[scoring]
+weights = { critical = 3, required = 2, nice_to_have = 1 }   # nice-to-have criteria are graded but never scored
+partial_credit = 0.5
+trusted_min_rubric_score = 0.90
+partial_min_rubric_score = 0.75
+
+[statistics]
+bootstrap_resamples = 10000    # resampling questions
+bootstrap_seed = 11
+interval = 0.95
