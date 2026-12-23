@@ -8,7 +8,9 @@ answers in a single turn with web search, and a panel of three judge models from
 against the rubric.
 
 The headline metric is the **Trusted Answer Rate**: the share of answers that make every Critical point and earn at
-least 90% of the rubric's points, so that a person could safely act on them.
+least 90% of the rubric's points. Trusted is a completeness threshold on an expert-written rubric, graded by
+model judges against official guidance as written in late 2026. It does not mean an answer has been verified or
+is safe to act on without checking the official source.
 
 This repository is the runner: it downloads the tasks from Hugging Face, has a model answer them with
 [Harbor](https://github.com/laude-institute/harbor), grades the answers with the judge panel and computes the metrics
@@ -28,6 +30,11 @@ Hugging Face, the ones you can run; the full benchmark adds 68 held-out tasks.
 | GPT-6.2 Astra | 47.3% | 38.3 to 56.0 | 45.8% | 86.6% |
 
 The dataset's `leaderboard.csv` has the same numbers, with the held-out set as a separate column.
+
+The public set was selected, not drawn at random: among tasks with clean rubrics, it was chosen to follow the full
+benchmark's mix and so that these four models score on it as on all 100. Their close public-set scores are therefore
+by construction, and other models may score differently on it; the dataset card's "How the public set was chosen"
+gives the rules.
 
 ## Quick start
 
@@ -60,7 +67,9 @@ america-val metrics --job jobs/<job name>           # the metrics, beside the pu
 - Each answer is graded inside its task container by GPT-5.4, Claude Opus 5.5 and Grok 4.6, by majority per
   criterion. The model-under-test's key and the three judge keys go in `.env`.
 - `metrics` writes `jobs/<job>/america_val_metrics/`: `leaderboard.md` and `.csv`, `summary.json` (every metric
-  below) and `per_answer.csv`, and prints the published public-set results beside this run's.
+  below) and `per_answer.csv`, and prints the published public-set results beside this run's. It keeps three graded
+  answers per model and question (the first ones, when a main job and re-run jobs are combined), leaves out dry-run
+  grades, and compares with the published numbers only for models with three graded answers on all 32 questions.
 
 Runs are not deterministic (model sampling, live web search, judge models) and official pages change, so expect
 results close to the published ones rather than identical: on 32 questions, the 95% interval of a Trusted Answer Rate
@@ -75,9 +84,9 @@ is about 25 to 30 points wide.
   score of 90% or more), *Partial* (every Critical point met, 75% to 89%).
 - **Trusted Answer Rate** of a model = for each question, the share of its attempts that are Trusted, averaged over
   questions, with a 95% bootstrap interval over questions.
-- Also: the rubric score and the share of answers that meet every Critical point (both averaged over questions),
-  outcome shares, consistency across attempts, results by service area, and paired differences between models with
-  bootstrap intervals.
+- Also: the rubric score, the share of answers that meet every Critical point, the outcome shares and results by
+  service area (all averaged over a question's attempts first, then over questions), consistency across attempts, and
+  paired differences between models with bootstrap intervals.
 
 [docs/scoring.md](docs/scoring.md) states every rule and formula.
 
@@ -86,8 +95,8 @@ is about 25 to 30 points wide.
 100 questions, 25 in each of four service areas (federal student aid, Medicare, passports, veterans' benefits),
 covering five capabilities: conditional policy reasoning, procedural navigation, multi-source synthesis, ambiguity
 or clarification, and edge cases or false premises. Some questions leave out a fact the answer depends on. The public
-set on Hugging Face holds 32 of them, 8 per area, chosen to be diverse and to score like the full set; the other 68 are
-held out. The leaderboard in the dataset card reports both.
+set on Hugging Face holds 32 of them, 8 per area, selected to be diverse and, using the leaderboard models' results,
+to score like the full set (see above); the other 68 are held out. The leaderboard in the dataset card reports both.
 
 ## The task dataset
 

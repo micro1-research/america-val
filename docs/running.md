@@ -34,7 +34,7 @@ hidden `.pth` files: `chflags -R nohidden .venv` fixes it. The runner also puts 
 | `america-val fetch` | downloads the dataset into `./benchmark` | `--revision v1.0`, `--dest DIR`, `--pattern GLOB` |
 | `america-val preflight` | checks Harbor, Docker, the dataset and the keys | `--leaderboard`, `--model M`, `--build`, `--no-docker`, `--no-keys`, `--no-harbor` |
 | `america-val run` | one Harbor job: answers every task with each model, then grades every answer | `--leaderboard`, `--model M` (repeatable), `--tasks GLOB`, `-k 3`, `-n 4`, `--no-search`, `--restrict`, `--oracle`, `--judge-dry-run`, `--job-name`, `--dry-run` |
-| `america-val metrics` | the leaderboard and the other metrics of a run, beside the published results | `--job DIR` (repeatable), `--no-compare`, `--out DIR` |
+| `america-val metrics` | the leaderboard and the other metrics of a run, beside the published results | `--job DIR` (repeatable), `--attempts 3`, `--no-compare`, `--out DIR` |
 
 Every command that reads the dataset takes `--dataset DIR` (default `./benchmark`, or `$AMERICA_VAL_DIR`).
 
@@ -54,6 +54,11 @@ effort, four trials at a time, and up to two retries of a trial that raised an e
 command without running it. `metrics` prints the run's leaderboard and then, from the dataset's `leaderboard.csv`, the
 published Trusted Answer Rate and rubric score on the public set beside each model's.
 
+The comparison needs the published protocol: three graded answers per model on each of the 32 public questions. If
+some trials failed, re-run those questions in a second job and pass both, the main job first:
+`america-val metrics --job jobs/<main job> --job jobs/<re-run job>`. `metrics` keeps the first three graded answers per
+model and question in that order and leaves out the rest, so a re-run cannot add attempts.
+
 Runs are not deterministic (model sampling, live web search, judge models), and official pages change, so expect
 results close to the published ones rather than identical. The 95% intervals give the scale of run-to-run noise on this
 many questions.
@@ -70,7 +75,9 @@ many questions.
   list for the task's service area; Gemini's search takes no allowlist and always runs open. The system prompt then
   states the restriction as a property of the tools.
 - `--oracle`: submits each task's expert reference answer instead of a model's; a check on the rubrics and the judges.
-- `--judge-dry-run`: the verifier passes every criterion without calling a judge; tests the pipeline at no cost.
+- `--judge-dry-run`: the verifier passes every criterion without calling a judge. It tests the pipeline with no judge
+  cost, but the models still answer and their API calls are billed (use `--oracle` with it for a run with no API
+  calls). Its grades are placeholders: `metrics` leaves them out.
 - `--tasks 'medicare-*'`: a subset of tasks by name.
 
 ## The answering agent

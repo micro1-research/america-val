@@ -207,6 +207,9 @@ def cmd_run(args) -> int:
             raise SystemExit("no judge key set (OPENAI_API_KEY, ANTHROPIC_API_KEY, XAI_API_KEY); see .env.example")
         if missing:
             log(f"warning: missing {', '.join(missing)}; grades will come from a smaller panel and be marked degraded")
+    elif not args.oracle:
+        log("judge dry run: no judge is called and every criterion passes, but the models still answer and their API calls "
+            "are billed; metrics leaves these grades out")
     for name in [] if args.oracle else selected_models(args, registry):
         model_id, _ = resolve_model(name, registry)
         miss = missing_model_keys(model_id, registry, env)
@@ -223,16 +226,27 @@ def cmd_run(args) -> int:
 
 
 def cmd_metrics(args) -> int:
-    answers, errors = M.load_jobs([Path(j) for j in args.job])
+    answers, left_out = M.load_jobs([Path(j) for j in args.job])
+    errors = [e for e in left_out if e["reason"] == "error"]
+    dry = [e for e in left_out if e["reason"] == "dry_run"]
+    answers, dropped = M.cap_attempts(answers, args.attempts)
     if not answers:
-        raise SystemExit("no graded answers found in " + ", ".join(args.job))
+        raise SystemExit("no graded answers found in " + ", ".join(args.job)
+                         + (f" ({len(dry)} dry-run grade(s) left out: they are not real grades)" if dry else ""))
     out = Path(args.out) if args.out else Path(args.job[0]) / "america_val_metrics"
     summary = M.summarize(answers)
     summary["errors"] = errors
+    summary["dry_run_left_out"] = dry
+    summary["extra_attempts_left_out"] = [{"job": a.job, "trial": a.attempt, "task": a.task, "model": a.model} for a in dropped]
     M.write(summary, answers, out)
     log(M.report_text(summary))
     if errors:
         log(f"\n{len(errors)} trial(s) without a grade (errors; re-run them): see {out / 'summary.json'}")
+    if dry:
+        log(f"\n{len(dry)} dry-run grade(s) left out: with --judge-dry-run no judge is called and every criterion passes.")
+    if dropped:
+        log(f"\n{len(dropped)} graded answer(s) beyond {args.attempts} per model and question left out (the later ones in job order; "
+            "--attempts changes the cap): see summary.json")
     reference = ds.tasks_dir(args.dataset).parent / "leaderboard.csv"
     if not args.no_compare and reference.is_file():
         try:
@@ -284,13 +298,18 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--effort", default=None, help="reasoning effort sent to the model (default high)")
     r.add_argument("--no-search", action="store_true", help="no web tools: the closed-book condition")
     r.add_argument("--restrict", action="store_true", help="limit web search to the .gov allowlist where the provider supports it")
-    r.add_argument("--judge-dry-run", action="store_true", help="the verifier passes every criterion without API calls (pipeline test)")
+    r.add_argument("--judge-dry-run", action="store_true",
+                   help="pipeline test: the verifier passes every criterion without calling a judge; the models still answer, "
+                        "and their API calls are billed. metrics leaves these grades out")
     r.add_argument("--job-name", default=None, help="Harbor job name (default run-<timestamp>)")
     r.add_argument("--dry-run", action="store_true", help="print the Harbor command and stop")
     r.set_defaults(func=cmd_run)
 
     m = sub.add_parser("metrics", help="Trusted Answer Rate, rubric score and the other report metrics for a run")
-    m.add_argument("--job", action="append", required=True, help="Harbor job folder (repeatable: a main job and its re-run jobs)")
+    m.add_argument("--job", action="append", required=True, help="Harbor job folder (repeatable: the main job first, then its re-run jobs)")
+    m.add_argument("--attempts", type=int, default=M.PROTOCOL_ATTEMPTS,
+                   help="graded answers kept per model and question, the first ones in job order (default 3, the published "
+                        "protocol; 0 keeps all). The published numbers are compared only with exactly 3 on every question")
     m.add_argument("--dataset", type=Path, default=None, help="dataset directory, for the published leaderboard (default ./benchmark)")
     m.add_argument("--no-compare", action="store_true", help="do not print the published public-set results beside this run's")
     m.add_argument("--out", default=None, help="output folder (default <job>/america_val_metrics)")

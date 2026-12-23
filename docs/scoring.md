@@ -33,7 +33,8 @@ judges, both must agree, else `PARTIAL`.
 **Missing keys.** A judge whose API key is not set is left out and `grading.json` marks the grade as degraded
 (`panel.degraded`). If no judge has a key, or a judge still fails after its retries, no reward is written and Harbor
 records the trial as an error rather than a score of zero. An empty answer is graded `FAIL` on every criterion without
-an API call. `JUDGE_DRY_RUN=1` passes every criterion without an API call, for pipeline tests only.
+an API call. `JUDGE_DRY_RUN=1` passes every criterion without calling a judge, for pipeline tests only; `grading.json` marks such
+grades (`panel.dry_run`) and `america-val metrics` leaves them out.
 
 ## Scoring one answer
 
@@ -68,14 +69,20 @@ The verifier writes:
 | 95% interval | bootstrap over questions: 10,000 resamples, seed 11, the 2.5th and 97.5th percentiles |
 | **Rubric score** | per question the mean rubric score over attempts, then the mean over questions |
 | Every Critical point met | per question the share of attempts that meet every Critical criterion, then the mean over questions |
-| Outcome shares | share of answers that are Trusted, Partial, Incomplete or a Critical error |
+| Outcome shares | per question the share of attempts that are Trusted, Partial, Incomplete or a Critical error, then the mean over questions; the four sum to 1 and the Trusted share is the Trusted Answer Rate |
 | Consistency | share of questions where all attempts get the same verdict on Trusted; Trusted on every attempt; Trusted at least once |
-| By area | share of Trusted answers in each service area |
+| By area | the Trusted Answer Rate over the questions of each service area |
 | Paired differences | for each pair of models, the mean per-question difference in Trusted rate with a bootstrap interval; "significant" when the interval excludes zero |
 
 Questions are taken in a fixed order (area, complexity, id) before resampling, so the same grades always give the
 same interval. Averaging over attempts first means every question counts once, whatever the number of attempts that
 finished.
+
+**Which answers count.** Dry-run grades are left out. When several jobs are passed (the main job first, then re-run
+jobs), `metrics` keeps at most three graded answers per model and question, the first ones in the order the jobs are
+given and, within a job, in the order the trials started; `--attempts` changes the cap. The published numbers have
+exactly three graded answers on each of the 32 public questions, so `metrics` prints them beside a model's only when
+its run has the same; otherwise it says which questions fall short.
 
 ## The published numbers
 

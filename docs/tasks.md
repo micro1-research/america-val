@@ -98,6 +98,10 @@ every one is Trusted.
 Rubrics state what official sources said when the tasks were written, in late 2026; rules, amounts and deadlines
 change, and the judges grade against the rubric, not against newer information.
 
-The 32 public tasks were chosen to be diverse within each area (subtopic, capability, complexity, mode) and to score
-like the full benchmark: on the published answers, every model's Trusted Answer Rate on the public set is within 1.5
-points of its rate on all 100 tasks, and the order of the models is the same.
+The 32 public tasks were selected, not drawn at random. Tasks with no Critical criterion, a Critical criterion that
+bundles several separate points, an open question about their content, or a reference answer edited after the
+published answers were graded were left out. Among the rest, a search chose 8 per area to follow the full benchmark's
+mix (subtopic, capability, complexity, mode) and so that the four leaderboard models' Trusted Answer Rates, rubric
+scores and per-area rates on the public set stay close to their rates on all 100, in the same order. Every model's
+public-set rate is within 1.5 points of its full-benchmark rate, but by construction: other models may score
+differently on the public set than on the full benchmark.
